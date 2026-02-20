@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiquicia Bus | Reservas Eurocenter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --azul-tiquicia: #004a99;
+            --amarillo-tiquicia: #ffcc00;
+            --fondo: #f0f4f8;
+            --blanco: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--fondo);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+
+        .card {
+            background: var(--blanco);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 420px;
+            border-top: 8px solid var(--azul-tiquicia);
+        }
+
+        h2 {
+            color: var(--azul-tiquicia);
+            text-align: center;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input:focus {
+            border-color: var(--azul-tiquicia);
+            outline: none;
+            box-shadow: 0 0 5px rgba(0,74,153,0.2);
+        }
+
+        button {
+            width: 100%;
+            background: var(--azul-tiquicia);
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background: #003366;
+        }
+
+        #qr-area {
+            text-align: center;
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+        }
+
+        #qrcode {
+            display: inline-block;
+            margin-top: 15px;
+        }
+
+        .success-msg {
+            color: #28a745;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .footer-note {
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🚍 TIQUICIA BUS</h2>
+    <p class="subtitle">Reserva de transporte para Eurocenter</p>
+    
+    <form id="formReserva">
+        <label>Nombre del Empleado</label>
+        <input type="text" name="Nombre" id="nombre" placeholder="Ej: Juan Pérez" required>
+
+        <label>Número de Cédula</label>
+        <input type="text" name="Cedula" id="cedula" placeholder="1-1234-1234" required>
+
+        <label>Ruta de Viaje</label>
+        <select name="Ruta" id="ruta" required>
+            <option value="">Seleccione una ruta</option>
+            <option value="Heredia">Heredia</option>
+            <option value="San José">San José</option>
+            <option value="Alajuela">Alajuela</option>
+        </select>
+
+        <label>Fecha y Hora de Salida</label>
+        <input type="datetime-local" id="fechaSalida" name="Fecha" required>
+
+        <button type="submit" id="btnSubmit">CONFIRMAR RESERVA</button>
+    </form>
+
+    <div id="qr-area">
+        <div class="success-msg">✅ ¡RESERVA CONFIRMADA!</div>
+        <div id="qrcode"></div>
+        <p style="font-size: 13px; color: #444; margin-top: 15px;">
+            Se ha enviado una notificación al administrador.<br>
+            <strong>Muestre este código al abordar.</strong>
+        </p>
+        <button onclick="location.reload()" style="background:#666; font-size: 13px; padding: 10px;">Hacer otra reserva</button>
+    </div>
+
+    <div class="footer-note">
+        * Las reservas deben hacerse con un mínimo de 5 horas de anticipación.
+    </div>
+</div>
+
+<script>
+    document.getElementById('formReserva').onsubmit = async function(e) {
+        e.preventDefault();
+        
+        const btn = document.getElementById('btnSubmit');
+        const fecha = document.getElementById('fechaSalida').value;
+        const nombre = document.getElementById('nombre').value;
+        const cedula = document.getElementById('cedula').value;
+        const ruta = document.getElementById('ruta').value;
+
+        // --- VALIDACIÓN DE 5 HORAS ---
+        const ahora = new Date();
+        const cita = new Date(fecha);
+        const diferenciaHoras = (cita - ahora) / (1000 * 60 * 60);
+
+        if (diferenciaHoras < 5) {
+            alert("⚠️ Error: Debe reservar con al menos 5 horas de anticipación.");
+            return;
+        }
+
+        // --- ENVIAR DATOS A TU FORMSPREE ---
+        btn.innerText = "Procesando...";
+        btn.disabled = true;
+
+        const url = "https://formspree.io/f/xbdaaybo"; // Tu link de Formspree
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    Pasajero: nombre,
+                    Cedula: cedula,
+                    Ruta: ruta,
+                    Horario: fecha
+                })
+            });
+
+            if (response.ok) {
+                // Ocultar formulario y mostrar QR
+                document.getElementById('formReserva').style.display = 'none';
+                document.getElementById('qr-area').style.display = 'block';
+
+                // Generar el código QR
+                new QRCode(document.getElementById("qrcode"), {
+                    text: `TIQUICIA|${cedula}|${ruta}|${fecha}`,
+                    width: 180,
+                    height: 180,
+                    colorDark : "#004a99",
+                    colorLight : "#ffffff"
+                });
+            } else {
+                alert("Hubo un error al conectar con el servidor. Intente de nuevo.");
+                btn.disabled = false;
+                btn.innerText = "CONFIRMAR RESERVA";
+            }
+        } catch (error) {
+            alert("Error de conexión. Verifique su internet.");
+            btn.disabled = false;
+            btn.innerText = "CONFIRMAR RESERVA";
+        }
+    };
+</script>
+
+</body>
+</html>
